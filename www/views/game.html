@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Экономическая стратегия</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        .game-layout {
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            gap: 0;
+            margin-bottom: 10px;
+        }
+        .game-layout__canvas-wrap {
+            flex: 0 0 auto;
+        }
+        .game-layout__rail {
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+            padding: 8px 0 8px 10px;
+        }
+        .game-layout__rail-btn {
+            flex: 1 1 0;
+            min-height: 100px;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            padding: 16px 10px;
+            margin: 0;
+            background: linear-gradient(180deg, #37474f, #263238);
+            color: #eceff1;
+            border: 1px solid #455a64;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+        }
+        .game-layout__rail-btn:hover {
+            background: linear-gradient(180deg, #455a64, #37474f);
+        }
+        canvas {
+            border: 1px solid #333;
+            background-color: #2a2a2a;
+            cursor: grab;
+            display: block;
+            vertical-align: top;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .buildings-panel-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1500;
+            background: rgba(0, 0, 0, 0.55);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .buildings-panel-overlay.is-visible {
+            display: flex;
+        }
+        .buildings-panel-dialog {
+            background: #1e1e24;
+            border: 1px solid #444;
+            border-radius: 10px;
+            max-width: 920px;
+            width: 100%;
+            max-height: min(85vh, 720px);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+        }
+        .buildings-panel-dialog__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0;
+        }
+        .buildings-panel-dialog__title {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0;
+        }
+        .buildings-panel-dialog__close {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: none;
+            border-radius: 6px;
+            background: #424242;
+            color: #fff;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .buildings-panel-dialog__close:hover {
+            background: #c62828;
+        }
+        .buildings-panel-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 10px 12px 0;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0;
+        }
+        .buildings-panel-tab {
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            background: #2a2a32;
+            color: #b0bec5;
+            cursor: pointer;
+            font-size: 13px;
+            margin-bottom: -1px;
+        }
+        .buildings-panel-tab:hover {
+            color: #fff;
+            background: #353540;
+        }
+        .buildings-panel-tab.is-active {
+            background: #1e1e24;
+            color: #fff;
+            border-color: #333;
+            border-bottom-color: #1e1e24;
+            font-weight: 600;
+        }
+        .buildings-panel__body {
+            position: relative;
+            flex: 1;
+            min-height: 200px;
+            overflow-y: auto;
+            padding: 14px 16px;
+        }
+        .buildings-panel__grid {
+            display: none;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-content: flex-start;
+        }
+        .buildings-panel__grid.is-active {
+            display: flex;
+        }
+        .buildings-panel-item-btn {
+            padding: 8px 12px;
+            margin: 0;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            text-align: center;
+            max-width: 200px;
+        }
+        .buildings-panel-item-btn:hover {
+            filter: brightness(1.08);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+        }
+        .buildings-panel-dialog__footer {
+            padding: 10px 16px 14px;
+            border-top: 1px solid #333;
+            flex-shrink: 0;
+        }
+        .buildings-panel-dialog__footer .buildings-panel-cancel {
+            background: #616161;
+        }
+        .tavern-specialists-strip {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #444;
+        }
+        .tavern-specialists-strip__label {
+            font-size: 12px;
+            color: #9e9e9e;
+            margin-bottom: 8px;
+        }
+        .tavern-specialists-strip__loading {
+            font-size: 12px;
+            color: #b0bec5;
+            margin: 0 0 8px;
+        }
+        .tavern-specialists-strip__hint {
+            font-size: 11px;
+            color: #78909c;
+            font-weight: normal;
+            margin-left: 6px;
+        }
+        .tavern-specialists-strip--disabled .tavern-spec-icon {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .tavern-spec-icon__meta {
+            font-size: 9px;
+            color: #90a4ae;
+            text-align: center;
+            line-height: 1.2;
+            max-width: 72px;
+        }
+        .specialists-panel__route-hint {
+            font-size: 12px;
+            color: #90a4ae;
+            margin: 0 0 12px;
+            line-height: 1.45;
+        }
+        .tavern-specialists-strip__row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .tavern-spec-icon {
+            flex: 1 1 72px;
+            min-height: 56px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 6px 4px;
+            border-radius: 8px;
+            border: 1px solid #555;
+            background: #2a2a32;
+            color: #eceff1;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .tavern-spec-icon__glyph {
+            font-size: 20px;
+            line-height: 1;
+        }
+        .tavern-spec-icon__name {
+            font-size: 10px;
+            text-align: center;
+            line-height: 1.15;
+        }
+        .tavern-spec-icon--active:hover {
+            border-color: #81c784;
+            background: #2e3d31;
+        }
+        .tavern-spec-icon--locked {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .specialists-panel__hint,
+        .specialists-panel__empty {
+            color: #9e9e9e;
+            font-size: 13px;
+            margin: 8px 0;
+        }
+        .specialists-panel__hire {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .specialists-panel__hire-btn {
+            padding: 8px 14px;
+            background: #5d4037;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .specialists-panel__hire-btn:hover {
+            filter: brightness(1.08);
+        }
+        .specialists-panel__hire-cap {
+            font-size: 12px;
+            color: #b0bec5;
+        }
+        .specialists-panel__list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .specialists-panel__item {
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            background: #25252c;
+        }
+        .specialists-panel__item-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .specialists-panel__item-title code {
+            font-size: 11px;
+            color: #90caf9;
+        }
+        .specialists-panel__item-meta {
+            font-size: 12px;
+            color: #b0bec5;
+            margin-bottom: 4px;
+        }
+        .specialists-panel__mission-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .specialists-panel__mission-btn {
+            margin-top: 0;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            background: #33691e;
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .specialists-panel__mission-btn:hover {
+            filter: brightness(1.08);
+        }
+        .info-panel {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #333;
+            border-radius: 5px;
+        }
+        .controls {
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 100;
+        }
+        button {
+            padding: 8px 16px;
+            margin: 0 5px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .queue-info {
+            position: fixed;
+            right: 20px;
+            top: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 300px;
+            font-size: 12px;
+        }
+        .queue-item {
+            margin: 5px 0;
+            padding: 3px;
+            background: #444;
+            border-radius: 3px;
+        }
+        .warehouse-info {
+            position: fixed;
+            left: 20px;
+            top: 150px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 300px;
+            font-size: 12px;
+        }
+        .warehouse-item {
+            margin: 8px 0;
+            padding: 8px;
+            background: #333;
+            border-radius: 5px;
+            border-left: 4px solid #4CAF50;
+        }
+        .resource-bar {
+            height: 12px;
+            background: #555;
+            border-radius: 6px;
+            margin: 3px 0;
+            overflow: hidden;
+        }
+        .resource-fill {
+            height: 100%;
+            border-radius: 6px;
+        }
+        .wood-fill {
+            background: #8B4513;
+        }
+        .planks-fill {
+            background: #DEB887;
+        }
+        .offline-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #4CAF50;
+            z-index: 1000;
+            text-align: center;
+            min-width: 400px;
+        }
+        .offline-panel h3 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+        .offline-option {
+            margin: 15px 0;
+            padding: 15px;
+            background: #333;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .offline-option:hover {
+            background: #444;
+        }
+        .offline-option.selected {
+            background: #2d5a2d;
+            border: 1px solid #4CAF50;
+        }
+        .offline-timer {
+            font-size: 24px;
+            color: #4CAF50;
+            margin: 20px 0;
+        }
+        .offline-results {
+            margin-top: 20px;
+            text-align: left;
+        }
+        .offline-result-item {
+            margin: 8px 0;
+            padding: 8px;
+            background: #222;
+            border-radius: 5px;
+        }
+        .warehouse-buttons {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .warehouse-btn-small {
+            background-color: #2196F3;
+        }
+        .warehouse-btn-furniture {
+            background-color: #FF9800;
+        }
+        .warehouse-btn-large {
+            background-color: #4CAF50;
+        }
+        .warehouse-btn-grocery {
+            background-color: #c62828;
+        }
+        #moderator-time-panel {
+            display: none;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-left: 12px;
+            padding: 6px 10px;
+            background: rgba(255, 152, 0, 0.12);
+            border: 1px solid rgba(255, 152, 0, 0.35);
+            border-radius: 6px;
+        }
+        #moderator-time-panel .mod-time-btn {
+            padding: 4px 10px;
+            margin: 0;
+            font-size: 12px;
+            min-width: 40px;
+            background: #5d4037;
+            color: #fff;
+            border: 1px solid #795548;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #moderator-time-panel .mod-time-btn:hover {
+            background: #6d4c41;
+        }
+        #moderator-time-panel .mod-time-btn.is-active {
+            background: #e65100;
+            border-color: #ff9800;
+            font-weight: bold;
+        }
+        /* Панель сведений о здании: не модалка, без затемнения, перетаскивание за шапку */
+        .building-info-popup {
+            display: none;
+            position: fixed;
+            z-index: 200;
+            width: 320px;
+            max-width: calc(100vw - 24px);
+            max-height: min(70vh, 480px);
+            background: rgba(28, 28, 32, 0.96);
+            border: 1px solid #444;
+            border-radius: 8px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+            flex-direction: column;
+            color: #eee;
+            font-size: 12px;
+            pointer-events: auto;
+            right: 24px;
+            top: 280px;
+            left: auto;
+        }
+        .building-info-popup.is-visible {
+            display: flex;
+        }
+        .building-info-popup__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #2a2a30;
+            border-bottom: 1px solid #444;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .building-info-popup__title {
+            font-weight: bold;
+            font-size: 13px;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .building-info-popup__close {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            border-radius: 4px;
+            background: #444;
+            color: #fff;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .building-info-popup__close:hover {
+            background: #c62828;
+        }
+        .building-info-popup__body {
+            padding: 10px 12px;
+            overflow-y: auto;
+            flex: 1;
+            line-height: 1.45;
+        }
+        .building-info-popup .binfo-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding-bottom: 4px;
+        }
+        .building-info-popup .binfo-k {
+            color: #9e9e9e;
+            flex-shrink: 0;
+        }
+        .building-info-popup .binfo-v {
+            text-align: right;
+            word-break: break-word;
+        }
+        .building-info-popup .binfo-row--missing-wh {
+            background: rgba(198, 40, 40, 0.18);
+            border-radius: 4px;
+            padding: 4px 6px;
+            margin: 6px -6px;
+            border-bottom-color: rgba(255, 138, 128, 0.35);
+        }
+        .building-info-popup .binfo-v--missing-wh {
+            color: #ff8a80;
+            font-weight: 600;
+        }
+        .building-info-popup .construction-mats-hint {
+            margin: 8px 0 6px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .building-info-popup .construction-mats-hint--warn {
+            background: rgba(198, 40, 40, 0.22);
+            border: 1px solid rgba(255, 138, 128, 0.45);
+            color: #ffccbc;
+        }
+        .building-construction-priority-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 193, 7, 0.55);
+            background: rgba(255, 193, 7, 0.12);
+            color: #ffe082;
+            cursor: pointer;
+        }
+        .building-construction-priority-btn:hover {
+            background: rgba(255, 193, 7, 0.22);
+        }
+        .building-construction-priority-btn--active {
+            border-color: rgba(255, 193, 7, 0.9);
+            background: rgba(255, 193, 7, 0.28);
+            font-weight: 600;
+        }
+        .building-upgrade-block {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.12);
+        }
+        .building-upgrade-actions {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .building-upgrade-actions .building-upgrade-btn {
+            flex: 1 1 140px;
+            min-width: 120px;
+        }
+        .building-upgrade-btn {
+            width: 100%;
+            padding: 8px 12px;
+            background: #1565c0;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .building-upgrade-actions:has(.building-upgrade-btn) .building-upgrade-btn {
+            width: auto;
+        }
+        .building-demolish-btn {
+            flex: 1 1 100px;
+            min-width: 88px;
+            padding: 8px 12px;
+            background: #5d4037;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .building-demolish-btn:hover:not(:disabled) {
+            background: #6d4c41;
+        }
+        .building-upgrade-btn:hover:not(:disabled) {
+            background: #1976d2;
+        }
+        .building-upgrade-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .building-upgrade-note {
+            margin: 6px 0 0;
+            font-size: 12px;
+            color: #9e9e9e;
+        }
+        .building-staff-section {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .building-staff-section__title {
+            font-weight: bold;
+            color: #b0bec5;
+            margin-bottom: 6px;
+        }
+        .building-staff-section__subtitle {
+            font-size: 11px;
+            color: #9e9e9e;
+            margin: 8px 0 4px;
+        }
+        .building-staff-section__buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .staff-worker-info-btn {
+            width: 100%;
+            padding: 6px 10px;
+            background: #37474f;
+            color: #eceff1;
+            border: 1px solid #546e7a;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            text-align: left;
+        }
+        .staff-worker-info-btn:hover {
+            background: #455a64;
+        }
+        .worker-info-popup {
+            display: none;
+            position: fixed;
+            z-index: 201;
+            width: 300px;
+            max-width: calc(100vw - 24px);
+            max-height: min(70vh, 440px);
+            background: rgba(26, 32, 38, 0.97);
+            border: 1px solid #455a64;
+            border-radius: 8px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            flex-direction: column;
+            color: #eceff1;
+            font-size: 12px;
+            pointer-events: auto;
+            left: 24px;
+            top: 280px;
+            right: auto;
+        }
+        .worker-info-popup.is-visible {
+            display: flex;
+        }
+        .worker-info-popup__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #263238;
+            border-bottom: 1px solid #455a64;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .worker-info-popup__title {
+            font-weight: bold;
+            font-size: 13px;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .worker-info-popup__close {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            border-radius: 4px;
+            background: #455a64;
+            color: #fff;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .worker-info-popup__close:hover {
+            background: #c62828;
+        }
+        .worker-info-popup__body {
+            padding: 10px 12px;
+            overflow-y: auto;
+            flex: 1;
+            line-height: 1.45;
+        }
+        .worker-info-popup .binfo-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 4px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 4px;
+        }
+        .worker-info-popup .binfo-k {
+            color: #90a4ae;
+            flex-shrink: 0;
+        }
+        .worker-info-popup .binfo-v {
+            text-align: right;
+            word-break: break-word;
+        }
+        .worker-info-popup__empty {
+            margin: 0;
+            color: #90a4ae;
+        }
+        .item-use-banner {
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            z-index: 240;
+            display: none;
+            max-width: min(760px, calc(100vw - 24px));
+            background: rgba(18, 28, 35, 0.96);
+            color: #e8f5e9;
+            border: 1px solid #2e7d32;
+            border-radius: 8px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+            padding: 10px 12px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .item-use-banner.is-visible {
+            display: block;
+        }
+        .item-use-banner__title {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .item-use-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 245;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(10, 12, 15, 0.52);
+        }
+        .item-use-modal-overlay.is-visible {
+            display: flex;
+        }
+        .item-use-modal {
+            width: min(430px, calc(100vw - 24px));
+            background: #1f2a30;
+            border: 1px solid #546e7a;
+            border-radius: 10px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+            color: #eceff1;
+            overflow: hidden;
+        }
+        .item-use-modal__head {
+            padding: 10px 12px;
+            background: #263238;
+            border-bottom: 1px solid #455a64;
+            font-weight: 700;
+        }
+        .item-use-modal__body {
+            padding: 12px;
+            display: grid;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .item-use-modal__input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .item-use-modal__range {
+            width: 100%;
+            accent-color: #43a047;
+            cursor: pointer;
+        }
+        .item-use-modal__range-meta {
+            font-size: 12px;
+            color: #b0bec5;
+            display: flex;
+            justify-content: space-between;
+        }
+        .item-use-modal__actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 0 12px 12px;
+        }
+        .item-use-modal__btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .item-use-modal__btn--cancel { background: #546e7a; }
+        .item-use-modal__btn--ok { background: #2e7d32; }
+    </style>
+</head>
+<body>
+<div class="info-panel">
+    Дерево: <span id="wood-count">0</span> |
+    Доски: <span id="planks-count">0</span> |
+    Столы: <span id="tables-count">0</span> |
+    Стулья: <span id="chairs-count">0</span> |
+    Табуреты: <span id="stools-count">0</span> |
+    Черепица: <span id="roof-tiles-count">0</span> |
+    Глин. посуда: <span id="clay-wares-count">0</span> |
+    Лесорубы: <span id="lumberjacks-count">0</span> |
+    Рыба: <span id="fish-count">0</span> |
+    Рыбаки: <span id="fishers-count">0</span> |
+    Мясо: <span id="meat-count">0</span> |
+    Шкуры: <span id="hides-count">0</span> |
+    Охотники: <span id="hunters-count">0</span> |
+    Грузчики: <span id="workers-count">0</span> |
+    Плотники: <span id="carpenters-count">0</span> |
+    Столяры: <span id="carpenter-shops-count">0</span> |
+    Гончарные: <span id="pottery-shops-count">0</span> |
+    Песок: <span id="sand-count">0</span> |
+    Пескокопатели: <span id="sand-diggers-count">0</span> |
+    Глина: <span id="clay-count">0</span> |
+    Глиномесы: <span id="clay-miners-count">0</span> |
+    Камень (блоки): <span id="stone-count">0</span> |
+    Каменотёсы: <span id="stonemasons-count">0</span> |
+    Пшеница: <span id="wheat-count">0</span> |
+    Фермеры: <span id="farmers-count">0</span> |
+    Вода: <span id="water-count">0</span> |
+    Задачи в глобальной очереди: <span id="global-tasks-count">0</span> |
+    Камера: <span id="camera-pos" style="font-family: ui-monospace, monospace;">—</span> |
+    Курсор: <span id="cursor-pos" style="font-family: ui-monospace, monospace;">—</span>
+</div>
+<div class="controls">
+    <a href="/?page=auth" style="display:inline-block; padding:8px 12px; background:#3f51b5; color:#fff; border-radius:4px; text-decoration:none; margin-right:8px;">Авторизация</a>
+    <button type="button" onclick="showNavGrid = !showNavGrid" style="background-color: #607D8B;">Показать сетку</button>
+    <button type="button" onclick="isometricView = !isometricView" style="background-color: #9C27B0;">Изометрия</button>
+    <button type="button" onclick="toggleWarehousePanel()" style="background-color:#795548;">Склады: <span id="toggle-warehouses-label">скрыть</span></button>
+    <button type="button" onclick="toggleQueuePanel()" style="background-color:#607D8B;">Очереди: <span id="toggle-queues-label">скрыть</span></button>
+    <div id="moderator-time-panel" aria-label="Ускорение времени (модератор)">
+        <span style="color:#ffb74d;font-size:12px;">Время:</span>
+        <span id="moderator-time-current" style="font-weight:bold;color:#ffe0b2;">×1</span>
+        <button type="button" class="mod-time-btn is-active" data-time-scale="1" title="Обычная скорость">×1</button>
+        <button type="button" class="mod-time-btn" data-time-scale="2">×2</button>
+        <button type="button" class="mod-time-btn" data-time-scale="5">×5</button>
+        <button type="button" class="mod-time-btn" data-time-scale="10">×10</button>
+        <button type="button" class="mod-time-btn" data-time-scale="20">×20</button>
+        <button type="button" class="mod-time-btn" data-time-scale="50">×50</button>
+    </div>
+    <span style="margin-left:10px; color:#9e9e9e; font-size:12px;">Постройки — кнопка справа от карты</span>
+    <span style="margin-left:10px;">Редактор местности:</span>
+    <button type="button" onclick="toggleTerrainEditor()" style="background-color:#374151;">Режим редактора</button>
+    <button type="button" onclick="setTerrainBrush('land')" style="background-color:#3d5a3d;">Земля</button>
+    <button type="button" onclick="setTerrainBrush('water')" style="background-color:#1998d9;">Водоем</button>
+    <button type="button" onclick="setTerrainBrush('sand')" style="background-color:#d9c26e;">Песок</button>
+    <button type="button" onclick="setTerrainBrush('clay')" style="background-color:#a0522d;">Глина</button>
+    <button type="button" onclick="setTerrainBrush('stone')" style="background-color:#757575;">Камень</button>
+    <button type="button" onclick="setTerrainBrush('mountain')" style="background-color:#6f6f73;">Горы</button>
+    <button type="button" onclick="setTerrainBrush('forest')" style="background-color:#2f8f3f;">Лес</button>
+    <button type="button" onclick="saveTerrainEdits()" style="background-color:#b45309;">Сохранить карту</button>
+    <button type="button" onclick="loadTerrainEditsList()" style="background-color:#0f766e;">Загрузить сохранение</button>
+    <span style="margin-left: 10px;">Масштаб:</span>
+    <button type="button" onclick="zoomOut()" style="padding: 4px 10px;">−</button>
+    <span id="zoom-display" style="margin: 0 5px; min-width: 35px; display: inline-block;">×1</span>
+    <button type="button" onclick="zoomIn()" style="padding: 4px 10px;">+</button>
+    <button onclick="showOfflinePanel()" style="background-color: #2196F3;">Оффлайн-режим</button>
+</div>
+<div class="game-layout">
+    <div class="game-layout__canvas-wrap">
+        <canvas id="gameCanvas" width="1200" height="800"></canvas>
+    </div>
+    <aside class="game-layout__rail" aria-label="Панели игры">
+        <button type="button" id="buildings-panel-open" class="game-layout__rail-btn">Постройки</button>
+        <button type="button" id="specialists-panel-open" class="game-layout__rail-btn">Специалисты</button>
+    </aside>
+</div>
+
+<div id="buildings-panel-overlay" class="buildings-panel-overlay" aria-hidden="true">
+    <div class="buildings-panel-dialog" role="dialog" aria-modal="true" aria-labelledby="buildings-panel-title" id="buildings-panel">
+        <div class="buildings-panel-dialog__header">
+            <h2 class="buildings-panel-dialog__title" id="buildings-panel-title">Постройки</h2>
+            <button type="button" class="buildings-panel-dialog__close" data-buildings-panel-close title="Закрыть" aria-label="Закрыть">×</button>
+        </div>
+        <div class="buildings-panel-tabs" role="tablist" aria-label="Грейд зданий и ресурсы">
+            <button type="button" class="buildings-panel-tab is-active" role="tab" data-build-grade-tab="1" aria-selected="true">Грейд I</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-build-grade-tab="2" aria-selected="false">Грейд II</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-build-grade-tab="3" aria-selected="false">Грейд III</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-build-grade-tab="4" aria-selected="false">Грейд IV</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-build-grade-tab="5" aria-selected="false">Грейд V</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-build-grade-tab="6" aria-selected="false">Грейд VI</button>
+            <button type="button" class="buildings-panel-tab" role="tab" id="buildings-panel-tab-resources" data-build-resources-tab="1" aria-selected="false" hidden>Ресурсы</button>
+        </div>
+        <div class="buildings-panel__body">
+            <div class="buildings-panel__grid is-active" role="tabpanel" data-build-grade-panel="1"></div>
+            <div class="buildings-panel__grid" role="tabpanel" data-build-grade-panel="2" hidden></div>
+            <div class="buildings-panel__grid" role="tabpanel" data-build-grade-panel="3" hidden></div>
+            <div class="buildings-panel__grid" role="tabpanel" data-build-grade-panel="4" hidden></div>
+            <div class="buildings-panel__grid" role="tabpanel" data-build-grade-panel="5" hidden></div>
+            <div class="buildings-panel__grid" role="tabpanel" data-build-grade-panel="6" hidden></div>
+            <div class="buildings-panel__grid" role="tabpanel" id="buildings-panel-resources-panel" data-build-resources-panel hidden></div>
+        </div>
+        <div class="buildings-panel-dialog__footer">
+            <button type="button" id="buildings-panel-cancel-build" class="buildings-panel-cancel" style="padding:8px 16px;border:none;border-radius:4px;color:#fff;cursor:pointer;">Отмена постройки</button>
+        </div>
+    </div>
+</div>
+
+<div id="specialists-panel-overlay" class="buildings-panel-overlay" aria-hidden="true">
+    <div class="buildings-panel-dialog" role="dialog" aria-modal="true" aria-labelledby="specialists-panel-title" id="specialists-panel">
+        <div class="buildings-panel-dialog__header">
+            <h2 class="buildings-panel-dialog__title" id="specialists-panel-title">Специалисты</h2>
+            <button type="button" class="buildings-panel-dialog__close" data-specialists-panel-close title="Закрыть" aria-label="Закрыть">×</button>
+        </div>
+        <div class="buildings-panel-tabs" role="tablist" aria-label="Типы специалистов">
+            <button type="button" class="buildings-panel-tab is-active" role="tab" data-spec-tab="geologist" aria-selected="true">Геологи</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-spec-tab="scout" aria-selected="false">Разведчики</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-spec-tab="general" aria-selected="false">Генералы</button>
+            <button type="button" class="buildings-panel-tab" role="tab" data-spec-tab="lieutenant" aria-selected="false">Лейтенанты</button>
+        </div>
+        <div class="buildings-panel__body">
+            <div id="specialists-panel-list"></div>
+        </div>
+        <div class="buildings-panel-dialog__footer">
+            <button type="button" class="buildings-panel-cancel" data-specialists-panel-close style="padding:8px 16px;border:none;border-radius:4px;color:#fff;cursor:pointer;background:#616161;">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<div id="building-info-popup" class="building-info-popup" aria-hidden="true">
+    <div class="building-info-popup__header">
+        <span class="building-info-popup__title">Здание</span>
+        <button type="button" class="building-info-popup__close" title="Закрыть" aria-label="Закрыть">×</button>
+    </div>
+    <div class="building-info-popup__body"></div>
+</div>
+
+<div id="worker-info-popup" class="worker-info-popup" aria-hidden="true">
+    <div class="worker-info-popup__header">
+        <span class="worker-info-popup__title">Работник</span>
+        <button type="button" class="worker-info-popup__close" title="Закрыть" aria-label="Закрыть">×</button>
+    </div>
+    <div class="worker-info-popup__body"></div>
+</div>
+
+<div id="item-use-banner" class="item-use-banner" aria-hidden="true">
+    <div class="item-use-banner__title" id="item-use-banner-title"></div>
+    <div id="item-use-banner-text"></div>
+</div>
+
+<div id="item-use-modal-overlay" class="item-use-modal-overlay" aria-hidden="true">
+    <div class="item-use-modal" role="dialog" aria-modal="true" aria-labelledby="item-use-modal-title">
+        <div class="item-use-modal__head" id="item-use-modal-title">Применение предмета</div>
+        <div class="item-use-modal__body">
+            <div id="item-use-modal-target"></div>
+            <div id="item-use-modal-stock"></div>
+            <label for="item-use-modal-amount">Сколько применить: <strong id="item-use-modal-amount-value">0</strong></label>
+            <input id="item-use-modal-amount" class="item-use-modal__input item-use-modal__range" type="range" min="0" max="0" step="1" value="0">
+            <div class="item-use-modal__range-meta">
+                <span>1</span>
+                <span id="item-use-modal-amount-max">0</span>
+            </div>
+        </div>
+        <div class="item-use-modal__actions">
+            <button type="button" id="item-use-modal-cancel" class="item-use-modal__btn item-use-modal__btn--cancel">Отмена</button>
+            <button type="button" id="item-use-modal-apply" class="item-use-modal__btn item-use-modal__btn--ok">Применить</button>
+        </div>
+    </div>
+</div>
+
+<div id="workshop-order-modal-overlay" class="item-use-modal-overlay" aria-hidden="true">
+    <div class="item-use-modal" role="dialog" aria-modal="true" aria-labelledby="workshop-order-modal-title">
+        <div class="item-use-modal__head" id="workshop-order-modal-title">Заказ в универсальной мастерской</div>
+        <div class="item-use-modal__body">
+            <div id="workshop-order-modal-desc"></div>
+            <label for="workshop-order-modal-amount">Сколько заказать: <strong id="workshop-order-modal-amount-value">1</strong></label>
+            <input id="workshop-order-modal-amount" class="item-use-modal__input item-use-modal__range" type="range" min="0" max="1" step="1" value="1">
+            <div class="item-use-modal__range-meta">
+                <span>0</span>
+                <span id="workshop-order-modal-amount-max">1</span>
+            </div>
+        </div>
+        <div class="item-use-modal__actions">
+            <button type="button" id="workshop-order-modal-cancel" class="item-use-modal__btn item-use-modal__btn--cancel">Отмена</button>
+            <button type="button" id="workshop-order-modal-ok" class="item-use-modal__btn item-use-modal__btn--ok">В очередь</button>
+        </div>
+    </div>
+</div>
+
+<div class="queue-info" id="queue-info">
+    <h4>Очереди задач:</h4>
+    <div id="global-queue"></div>
+    <div id="warehouse-queues"></div>
+    <div id="construction-info"></div>
+    <div id="terrain-editor-info"></div>
+</div>
+
+<div class="warehouse-info" id="warehouse-info">
+    <h4>Информация о складах:</h4>
+    <div id="warehouses-list"></div>
+</div>
+
+<div id="offlinePanel" class="offline-panel" style="display: none;">
+    <h3>⚡ Режим отсутствия</h3>
+    <p>Выберите продолжительность симуляции:</p>
+
+    <div class="offline-option" onclick="selectOfflineTime(3600, event)">1 час (3600 секунд)</div>
+    <div class="offline-option" onclick="selectOfflineTime(7200, event)">2 часа (7200 секунд)</div>
+    <div class="offline-option" onclick="selectOfflineTime(14400, event)">4 часа (14400 секунд)</div>
+    <div class="offline-option" onclick="selectOfflineTime(28800, event)">8 часов (28800 секунд)</div>
+
+    <div style="margin: 20px 0;">
+        <label for="customTime">Или введите свое время (секунды):</label>
+        <input type="number" id="customTime" min="60" max="86400" value="3600" style="margin-left: 10px; padding: 5px; width: 100px;">
+        <button onclick="selectCustomTime()" style="margin-left: 10px;">Выбрать</button>
+    </div>
+
+    <div class="offline-timer" id="offlineTimer">00:00:00</div>
+
+    <button onclick="startOfflineSimulation()" style="background-color: #4CAF50; padding: 10px 20px;">Запустить симуляцию</button>
+    <button onclick="hideOfflinePanel()" style="background-color: #f44336; margin-left: 10px;">Отмена</button>
+
+    <div id="offlineResults" class="offline-results" style="display: none;">
+        <h4>Результаты симуляции:</h4>
+        <div id="offlineResultsContent"></div>
+    </div>
+</div>
+
+<script src="js/core/config.js"></script>
+<script src="js/ui/buildingLevels.js"></script>
+<script src="js/ui/buildingsPanel.js"></script>
+<script src="js/ui/authSession.js"></script>
+<script src="js/ui/specialistsPanel.js"></script>
+<script src="js/core/gameState.js"></script>
+<script src="js/ui/moderatorTime.js"></script>
+<script src="js/core/MapData.js"></script>
+<script src="js/core/GameTime.js"></script>
+<script src="js/core/Vector2.js"></script>
+<script src="js/map/NavGrid.js"></script>
+<script src="js/core/WorkerNeeds.js"></script>
+<script src="js/ui/BuildingSprites.js"></script>
+<script src="js/ui/CharacterSprites.js"></script>
+<script src="js/core/ChunkMap.js"></script>
+<script src="js/tasks/Task.js"></script>
+<script src="js/core/Building.js"></script>
+<script src="js/world/Forest.js"></script>
+<script src="js/workers/Lumberjack.js"></script>
+<script src="js/settlement/LumberjackHut.js"></script>
+<script src="js/settlement/OakLumberjackHut.js"></script>
+<script src="js/workers/Forester.js"></script>
+<script src="js/settlement/ForesterHut.js"></script>
+<script src="js/world/WheatField.js"></script>
+<script src="js/workers/Farmer.js"></script>
+<script src="js/settlement/Farm.js"></script>
+<script src="js/world/FishSchool.js"></script>
+<script src="js/world/Well.js"></script>
+<script src="js/workers/Fisher.js"></script>
+<script src="js/settlement/FisherHut.js"></script>
+<script src="js/world/WildAnimals.js"></script>
+<script src="js/workers/Hunter.js"></script>
+<script src="js/settlement/HunterHut.js"></script>
+<script src="js/world/SandDeposit.js"></script>
+<script src="js/world/SandQuarry.js"></script>
+<script src="js/workers/SandDigger.js"></script>
+<script src="js/settlement/SandDiggerHut.js"></script>
+<script src="js/world/ClayDeposit.js"></script>
+<script src="js/world/ClayQuarry.js"></script>
+<script src="js/workers/ClayMiner.js"></script>
+<script src="js/settlement/ClayMinerHut.js"></script>
+<script src="js/world/StoneDeposit.js"></script>
+<script src="js/world/StoneQuarry.js"></script>
+<script src="js/workers/Stonemason.js"></script>
+<script src="js/settlement/StonemasonHut.js"></script>
+<script src="js/world/CopperDeposit.js"></script>
+<script src="js/settlement/CopperMine.js"></script>
+<script src="js/world/TinDeposit.js"></script>
+<script src="js/settlement/TinMine.js"></script>
+<script src="js/workers/ResidentWorker.js"></script>
+<script src="js/settlement/ResidentialHouse.js"></script>
+<script src="js/workers/Worker.js"></script>
+<script src="js/tasks/Warehouse.js"></script>
+<script src="js/workers/Carpenter.js"></script>
+<script src="js/settlement/Sawmill.js"></script>
+<script src="js/workers/Miller.js"></script>
+<script src="js/settlement/Mill.js"></script>
+<script src="js/workers/Baker.js"></script>
+<script src="js/settlement/Bakery.js"></script>
+<script src="js/workers/CharcoalBurner.js"></script>
+<script src="js/settlement/CharcoalBurnerHut.js"></script>
+<script src="js/workers/CopperSmelter.js"></script>
+<script src="js/settlement/CopperSmeltery.js"></script>
+<script src="js/workers/TinSmelter.js"></script>
+<script src="js/settlement/TinSmeltery.js"></script>
+<script src="js/workers/BronzeSmelter.js"></script>
+<script src="js/settlement/BronzeSmeltery.js"></script>
+<script src="js/workers/Boilermaker.js"></script>
+<script src="js/settlement/BoilermakerHut.js"></script>
+<script src="js/workers/PigFarmer.js"></script>
+<script src="js/settlement/PigFarm.js"></script>
+<script src="js/workers/Butcher.js"></script>
+<script src="js/settlement/ButcherShop.js"></script>
+<script src="js/workers/SausageMaker.js"></script>
+<script src="js/settlement/SausageFactory.js"></script>
+<script src="js/workers/Tanner.js"></script>
+<script src="js/settlement/Tannery.js"></script>
+<script src="js/workers/FlaxGatherer.js"></script>
+<script src="js/settlement/FlaxWorkshop.js"></script>
+<script src="js/workers/Spinner.js"></script>
+<script src="js/settlement/SpinningWorkshop.js"></script>
+<script src="js/workers/PaperMaster.js"></script>
+<script src="js/settlement/PaperFactory.js"></script>
+<script src="js/workers/BookBinder.js"></script>
+<script src="js/settlement/BookWorkshop.js"></script>
+<script src="js/workers/Armorer.js"></script>
+<script src="js/settlement/ArmorWorkshop.js"></script>
+<script src="js/workers/BronzeSmith.js"></script>
+<script src="js/settlement/BronzeForge.js"></script>
+<script src="js/workers/BronzeWeaponsmith.js"></script>
+<script src="js/settlement/BronzeWeaponsWorkshop.js"></script>
+<script src="js/workers/CarpenterWorker.js"></script>
+<script src="js/workers/CarpenterWorkerV2.js"></script>
+<script src="js/settlement/CarpenterShop.js"></script>
+<script src="js/settlement/CarpenterShopV2.js"></script>
+<script src="js/workers/PotteryWorker.js"></script>
+<script src="js/settlement/PotteryShop.js"></script>
+<script src="js/workers/UniversalWorker.js"></script>
+<script src="js/settlement/UniversalWorkshop.js"></script>
+<script src="js/workers/TavernCook.js"></script>
+<script src="js/settlement/Tavern.js"></script>
+<script src="js/workers/SpecialistsHallOwner.js"></script>
+<script src="js/settlement/SpecialistsHall.js"></script>
+<script src="js/settlement/TownHall.js"></script>
+<script src="js/workers/Builder.js"></script>
+<script src="js/workers/BuilderHauler.js"></script>
+<script src="js/settlement/BuilderHut.js"></script>
+<script src="js/settlement/ConstructionSite.js"></script>
+<script src="js/tasks/GlobalTaskQueue.js"></script>
+<script src="js/app/addFunctions.js"></script>
+<script src="js/app/hiddenDeposits.js"></script>
+<script src="js/app/offline.js"></script>
+<script src="js/app/snapshot.js"></script>
+<script src="js/app/wss-sync.js"></script>
+<script src="js/ui/Minimap.js"></script>
+<script src="js/app/game.js"></script>
+</body>
+</html>

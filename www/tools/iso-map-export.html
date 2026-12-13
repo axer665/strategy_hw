@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Экспорт изометрической карты в PNG</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    code { background: #eee; padding: 2px 6px; }
+    button { margin-top: 12px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+    #log { white-space: pre-wrap; font-size: 13px; margin-top: 16px; color: #333; }
+    .warn { color: #b45309; }
+  </style>
+</head>
+<body>
+  <h1>PNG изометрической карты (натуральный масштаб)</h1>
+  <p>
+    Откройте эту страницу через локальный сервер из каталога <code>www</code>, иначе браузер не загрузит чанки:
+  </p>
+  <pre>cd www && python3 -m http.server 8765</pre>
+  <p>Затем: <code>http://localhost:8765/tools/iso-map-export.html</code></p>
+  <p>На PNG: биомы (лес, камень, вода и т.д.), без зданий и без слоя «ресурсов» (рыба, звери, залежи — рисуются как обычная земля). Подписаны ширина и высота карты в px.</p>
+  <button type="button" id="btn">Собрать карту и скачать PNG</button>
+  <div id="log"></div>
+
+  <script>
+(function () {
+  const NAV_CELL = 25;
+  const ISO_OFFSET_X = 500;
+  const ISO_OFFSET_Y = 150;
+
+  const RESOURCE_BIOMES = new Set([
+    'fish_school', 'wild_animals', 'sand_deposit', 'clay_deposit', 'stone_deposit', 'copper_deposit', 'tin_deposit'
+  ]);
+
+  function worldToScreen(wx, wy) {
+    return {
+      x: (wx - wy) / 2 + ISO_OFFSET_X,
+      y: (wx + wy) / 4 + ISO_OFFSET_Y
+    };
+  }
+
+  function log(msg, cls) {
+    const el = document.getElementById('log');
+    const line = document.createElement('div');
+    if (cls) line.className = cls;
+    line.textContent = msg;
+    el.appendChild(line);
+  }
+
+  async function loadMapTilesAndBiomes() {
+    const mapRes = await fetch('../data/map.json');
+    const mapMeta = await mapRes.json();
+    const mapWidth = mapMeta.width;
+    const mapHeight = mapMeta.height;
+    const chunkSize = mapMeta.chunkSize;
+    let mapTiles = [];
+
+    if (chunkSize) {
+      const chunksX = Math.ceil(mapWidth / chunkSize);
+      const chunksY = Math.ceil(mapHeight / chunkSize);
+      for (let r = 0; r < mapHeight; r++) mapTiles[r] = [];
+      for (let cy = 0; cy < chunksY; cy++) {
+        for (let cx = 0; cx < chunksX; cx++) {
+          const cr = await fetch('../data/chunks/' + cx + '_' + cy + '.json').then((x) => x.json());
+          const startRow = cr.cy * chunkSize;
+          const startCol = cr.cx * chunkSize;
+          for (let dr = 0; dr < cr.tiles.length; dr++) {
+            const row = startRow + dr;
+            for (let dc = 0; dc < (cr.tiles[dr]?.length ?? 0); dc++) {
+              const col = startCol + dc;
+              if (row < mapHeight && col < mapWidth) mapTiles[row][col] = cr.tiles[dr][dc];
+            }
+          }
+        }
+      }
+    } else {
+      mapTiles = mapMeta.tiles;
+    }
+
+    let mapBiomes = null;
+    try {
+      const bRes = await fetch('../data/biomes.json');
+      if (bRes.ok) {
+        const bData = await bRes.json();
+        if (bData && bData.biomeByCell) mapBiomes = bData.biomeByCell;
+      }
+    } catch (_) {}
+
+    return { mapTiles, mapWidth, mapHeight, mapBiomes };
+  }
+
+  function getTile(mapTiles, col, row, mapWidth, mapHeight) {
+    if (!mapTiles || row < 0 || row >= mapHeight || col < 0 || col >= mapWidth) return 0;
+    return mapTiles[row][col] ?? 0;
+  }
+
+  function effectiveBiome(mapBiomes, col, row) {
+    const b = mapBiomes ? mapBiomes[col + ',' + row] : null;
+    if (!b) return null;
+    if (RESOURCE_BIOMES.has(b)) return null;
+    return b;
+  }
+
+  function fillForCell(tile, biome) {
+    if (biome === 'water') return '#1998d9';
+    if (tile !== 1) return '#0f1822';
+    if (biome === 'forest' || biome === 'oak_forest') return '#2f8f3f';
+    if (biome === 'mountain') return '#6f6f73';
+    if (biome === 'beach') return '#d9c26e';
+    if (biome === 'clay') return '#a0522d';
+    if (biome === 'stone') return '#757575';
+    return '#3d5a3d';
+  }
+
+  function shouldDrawCell(tile, biome) {
+    if (biome === 'water') return true;
+    return tile === 1;
+  }
+
+  function cornersWorld(col, row) {
+    const x0 = col * NAV_CELL;
+    const y0 = row * NAV_CELL;
+    const x1 = x0 + NAV_CELL;
+    const y1 = y0 + NAV_CELL;
+    return [
+      worldToScreen(x0, y0),
+      worldToScreen(x1, y0),
+      worldToScreen(x1, y1),
+      worldToScreen(x0, y1)
+    ];
+  }
+
+  document.getElementById('btn').onclick = async function () {
+    document.getElementById('log').innerHTML = '';
+    try {
+      log('Загрузка map.json и чанков…');
+      const { mapTiles, mapWidth, mapHeight, mapBiomes } = await loadMapTilesAndBiomes();
+
+      const cells = [];
+      for (let row = 0; row < mapHeight; row++) {
+        for (let col = 0; col < mapWidth; col++) {
+          const tile = getTile(mapTiles, col, row, mapWidth, mapHeight);
+          const biome = effectiveBiome(mapBiomes, col, row);
+          if (!shouldDrawCell(tile, biome)) continue;
+          const fill = fillForCell(tile, biome);
+          const corners = cornersWorld(col, row);
+          const metric = (col + 0.5) * NAV_CELL + (row + 0.5) * NAV_CELL;
+          cells.push({ col, row, fill, corners, metric });
+        }
+      }
+
+      cells.sort((a, b) => {
+        if (a.metric !== b.metric) return a.metric - b.metric;
+        return a.col - b.col;
+      });
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const c of cells) {
+        for (const p of c.corners) {
+          minX = Math.min(minX, p.x);
+          maxX = Math.max(maxX, p.x);
+          minY = Math.min(minY, p.y);
+          maxY = Math.max(maxY, p.y);
+        }
+      }
+      if (!Number.isFinite(minX)) {
+        log('Нет ячеек для отрисовки.', 'warn');
+        return;
+      }
+
+      const PAD = 8;
+      const LEGEND_W = 200;
+      const CAPTION_H = 36;
+      const mapPixelW = Math.ceil(maxX - minX) + PAD * 2;
+      const mapPixelH = Math.ceil(maxY - minY) + PAD * 2;
+      const totalW = mapPixelW + LEGEND_W;
+      const totalH = mapPixelH + CAPTION_H;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0a0e12';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      ctx.save();
+      ctx.translate(PAD - minX, PAD - minY);
+      for (const c of cells) {
+        ctx.fillStyle = c.fill;
+        ctx.beginPath();
+        ctx.moveTo(c.corners[0].x, c.corners[0].y);
+        for (let i = 1; i < c.corners.length; i++) ctx.lineTo(c.corners[i].x, c.corners[i].y);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const legendX = mapPixelW + 8;
+      let ly = 16;
+      ctx.fillStyle = 'rgba(240,245,250,0.95)';
+      ctx.font = '13px system-ui,sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Легенда', legendX, ly);
+      ly += 22;
+      ctx.font = '12px system-ui,sans-serif';
+      const items = [
+        ['Вода', '#1998d9'],
+        ['Лес', '#2f8f3f'],
+        ['Горы', '#6f6f73'],
+        ['Пляж', '#d9c26e'],
+        ['Глина', '#a0522d'],
+        ['Камень (биом)', '#757575'],
+        ['Земля', '#3d5a3d'],
+        ['Пусто', '#0f1822']
+      ];
+      for (const [label, color] of items) {
+        ctx.fillStyle = color;
+        ctx.fillRect(legendX, ly - 10, 14, 14);
+        ctx.fillStyle = '#dde4ec';
+        ctx.fillText(label, legendX + 22, ly);
+        ly += 22;
+      }
+
+      ctx.fillStyle = 'rgba(220,230,240,0.98)';
+      ctx.font = '14px system-ui,sans-serif';
+      ctx.fillText(
+        'Карта (изо): ширина ' + mapPixelW + ' px, высота ' + mapPixelH + ' px',
+        PAD,
+        mapPixelH + 24
+      );
+
+      log('Готово. Размер области карты на PNG: ' + mapPixelW + ' × ' + mapPixelH + ' px (всего с легендой: ' + totalW + ' × ' + totalH + ' px).');
+
+      canvas.toBlob(function (blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'iso-map-biomes-' + mapWidth + 'x' + mapHeight + '.png';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }, 'image/png');
+    } catch (e) {
+      log(String(e), 'warn');
+      if (String(e).includes('Failed to fetch')) {
+        log('Запустите сервер из папки www (см. инструкцию выше).', 'warn');
+      }
+    }
+  };
+})();
+  </script>
+</body>
+</html>

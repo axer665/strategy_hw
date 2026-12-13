@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sandPit" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c9a86c"/>
+      <stop offset="100%" stop-color="#6b4e2e"/>
+    </linearGradient>
+  </defs>
+  <!-- Ромб на весь кадр 2:1 — совпадает с тем, как drawBuildingSprite тянет 2×2 тайла в изометрии -->
+  <path d="M60 0 L120 30 L60 60 L0 30 Z" fill="#b09060" stroke="#5c4428" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M60 11 L104 30 L60 49 L16 30 Z" fill="url(#sandPit)" stroke="#4a351c" stroke-width="1.1" stroke-linejoin="round"/>
+  <ellipse cx="60" cy="30" rx="38" ry="11" fill="#5a4228" opacity="0.4"/>
+  <path d="M34 29 Q60 23 86 29" fill="none" stroke="#e8d4b0" stroke-width="1.4" opacity="0.45"/>
+</svg>

@@ -1,0 +1,241 @@
+# Версия docker-compose
+version: '3'
+# Список наших сервисов (контейнеров)
+services:
+    rabbitmq-economic:
+        image: rabbitmq:3.13-management
+        restart: unless-stopped
+        ports:
+            - "5673:5672"
+            - "15673:15672"
+        networks:
+            - app-net
+    nginx-proxy:
+        # внешний reverse proxy: / -> сайт, /api -> API
+        build: ./images/nginx
+        ports:
+            - "81:80"
+        volumes:
+            - ./hosts-proxy:/etc/nginx/conf.d
+        depends_on:
+            - nginx-economic
+            - nginx-api
+            - wss-economic
+            - www-admin-economic
+        networks:
+            - app-net
+    www-admin-economic:
+        build: ./www-admin
+        restart: unless-stopped
+        environment:
+            PORT: 3000
+            # Пусто в dev — без заголовка X-Admin-Token. Для прода задайте секрет.
+            ADMIN_TOKEN: ""
+            WORKER_HEALTH_URL: http://offline-sim-economic:8081/health
+            RABBITMQ_MANAGEMENT_URL: http://rabbitmq-economic:15672
+            RABBITMQ_USER: guest
+            RABBITMQ_PASSWORD: guest
+            RABBITMQ_QUEUE: offline_state_simulation
+            RABBITMQ_RETRY_QUEUE: offline_state_simulation_retry
+            RABBITMQ_DLQ: offline_state_simulation_dlq
+            RABBITMQ_UI_PUBLIC_URL: http://localhost:15673
+            DB_HOST: postgres-economic
+            DB_PORT: 5432
+            DB_DATABASE: api_db
+            DB_USERNAME: api_user
+            DB_PASSWORD: api_password
+        depends_on:
+            - postgres-economic
+            - rabbitmq-economic
+            - offline-sim-economic
+        networks:
+            - app-net
+    nginx-economic:
+        # используем последний стабильный образ nginx
+        build: ./images/nginx
+        # монтируем директории, слева директории на основной машине, справа - куда они монтируются в контейнере
+        volumes:
+            - ./hosts:/etc/nginx/conf.d
+            - ./www:/var/www
+        # nginx должен общаться с php контейнером
+        depends_on:
+            - php-economic
+        networks:
+            - app-net
+    php-economic:
+        # у нас свой образ для PHP, указываем путь к нему и говорим что его надо собрать
+        build: ./images/php
+        # монтируем директорию с проектами
+        volumes:
+            - ./www:/var/www
+        networks:
+            - app-net
+    nginx-api:
+        # отдельный nginx для API-сервиса
+        build: ./images/nginx
+        volumes:
+            - ./hosts-api:/etc/nginx/conf.d
+            - ./www-api:/var/www
+        depends_on:
+            - php-api
+        networks:
+            - app-net
+    php-api:
+        # отдельный PHP-контейнер для API
+        build: ./images/php
+        volumes:
+            - ./www-api:/var/www
+        depends_on:
+            - postgres-economic
+        environment:
+            DB_CONNECTION: pgsql
+            DB_HOST: postgres-economic
+            DB_PORT: 5432
+            DB_DATABASE: api_db
+            DB_USERNAME: api_user
+            DB_PASSWORD: api_password
+            JWT_SECRET: economic-local-dev-secret
+            INTERNAL_API_SECRET: economic-internal-secret
+        networks:
+            - app-net
+    postgres-economic:
+        # PostgreSQL для API
+        image: postgres:16
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: api_db
+            POSTGRES_USER: api_user
+            POSTGRES_PASSWORD: api_password
+        ports:
+            - "5433:5432"
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+            - ./postgres-init:/docker-entrypoint-initdb.d
+        networks:
+            - app-net
+    api-cli:
+        # отдельный CLI-сервис для composer и служебных команд API
+        build: ./images/php
+        working_dir: /var/www
+        volumes:
+            - ./www-api:/var/www
+        depends_on:
+            - postgres-economic
+        environment:
+            DB_CONNECTION: pgsql
+            DB_HOST: postgres-economic
+            DB_PORT: 5432
+            DB_DATABASE: api_db
+            DB_USERNAME: api_user
+            DB_PASSWORD: api_password
+            JWT_SECRET: economic-local-dev-secret
+            INTERNAL_API_SECRET: economic-internal-secret
+        networks:
+            - app-net
+    wss-economic:
+        # WebSocket сервис для синхронизации состояния игры
+        build: ./www-wss
+        environment:
+            PORT: 3000
+            API_BASE_URL: http://nginx-api
+            INTERNAL_API_SECRET: economic-internal-secret
+        depends_on:
+            - nginx-api
+        networks:
+            - app-net
+    offline-sim-economic:
+        # фоновый высокопроизводительный worker для оффлайн-симуляции
+        build: ./offline-sim-worker
+        restart: unless-stopped
+        depends_on:
+            - postgres-economic
+            - rabbitmq-economic
+        environment:
+            DB_HOST: postgres-economic
+            DB_PORT: 5432
+            DB_DATABASE: api_db
+            DB_USERNAME: api_user
+            DB_PASSWORD: api_password
+            DB_SSLMODE: disable
+            SIM_RUN_EVERY: 1h
+            SIMULATE_AFTER: 1h
+            ACTIVE_WINDOW: 2m
+            BATCH_SIZE: 200
+            WORKERS: 8
+            LOCK_STALE_AFTER: 15m
+            MAX_CATCHUP_SECONDS: 21600
+            SIM_JS_ROOT: /sim-www/js
+            SIM_DEBUG_METRICS: "true"
+            RABBITMQ_URL: amqp://guest:guest@rabbitmq-economic:5672/
+            RABBITMQ_QUEUE: offline_state_simulation
+            RABBITMQ_RETRY_QUEUE: offline_state_simulation_retry
+            RABBITMQ_DLQ: offline_state_simulation_dlq
+            RABBITMQ_RETRY_DELAY_MS: 30000
+            RABBITMQ_MAX_RETRIES: 5
+            HEALTH_PORT: 8081
+            HEALTH_MAX_IDLE_SECONDS: 7200
+        volumes:
+            - ./www:/sim-www:ro
+        networks:
+            - app-net
+        healthcheck:
+            test: ["CMD-SHELL", "wget -q -O - http://localhost:8081/health | grep -q '\"ok\":true'"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+    snapshot-checker-economic:
+        # периодический PHP checker, который ставит snapshots в очередь
+        build: ./snapshot-checker
+        restart: unless-stopped
+        depends_on:
+            - postgres-economic
+            - rabbitmq-economic
+        environment:
+            DB_HOST: postgres-economic
+            DB_PORT: 5432
+            DB_DATABASE: api_db
+            DB_USERNAME: api_user
+            DB_PASSWORD: api_password
+            RABBITMQ_HOST: rabbitmq-economic
+            RABBITMQ_PORT: 5672
+            RABBITMQ_USER: guest
+            RABBITMQ_PASSWORD: guest
+            RABBITMQ_VHOST: /
+            RABBITMQ_QUEUE: offline_state_simulation
+            CHECKER_INTERVAL_SECONDS: 3600
+            SNAPSHOT_THRESHOLD_SECONDS: 3600
+            SNAPSHOT_BATCH_SIZE: 500
+        networks:
+            - app-net
+    worker-monitor-economic:
+        # монитор worker + очередей RabbitMQ
+        build: ./snapshot-checker
+        restart: unless-stopped
+        depends_on:
+            - rabbitmq-economic
+            - offline-sim-economic
+        command: ["php", "/app/worker-monitor.php"]
+        environment:
+            RABBITMQ_HOST: rabbitmq-economic
+            RABBITMQ_PORT: 5672
+            RABBITMQ_USER: guest
+            RABBITMQ_PASSWORD: guest
+            RABBITMQ_VHOST: /
+            RABBITMQ_QUEUE: offline_state_simulation
+            RABBITMQ_RETRY_QUEUE: offline_state_simulation_retry
+            RABBITMQ_DLQ: offline_state_simulation_dlq
+            WORKER_HEALTH_URL: http://offline-sim-economic:8081/health
+            MONITOR_INTERVAL_SECONDS: 60
+            WARN_MAIN_QUEUE_GT: 100
+            WARN_RETRY_QUEUE_GT: 100
+            WARN_DLQ_GT: 0
+        networks:
+            - app-net
+
+networks:
+    app-net:
+        driver: bridge
+
+volumes:
+    postgres-data:

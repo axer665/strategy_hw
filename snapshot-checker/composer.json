@@ -1,0 +1,7 @@
+{
+  "name": "economic/snapshot-checker",
+  "require": {
+    "php": "^8.2",
+    "php-amqplib/php-amqplib": "^3.7"
+  }
+}

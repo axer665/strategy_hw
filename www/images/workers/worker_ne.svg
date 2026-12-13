@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Грузчик, направление в мире: ne</title>
+  <ellipse cx="64" cy="92" rx="24" ry="11" fill="rgba(0,0,0,0.2)"/>
+  <path d="M64 36 L86 60 L64 84 L42 60 Z" fill="#43A047" stroke="#1B5E20" stroke-width="1.5"/>
+  <ellipse cx="64" cy="56" rx="14" ry="18" fill="#66BB6A" stroke="#1B5E20" stroke-width="1.5"/>
+  <circle cx="64" cy="44" r="12" fill="#A5D6A7" stroke="#1B5E20" stroke-width="1.5"/>
+  <line x1="64" y1="64" x2="100.00" y2="64.00" stroke="#FFEB3B" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="100,64 90,70 90,58" fill="#FFEB3B" stroke="#F57F17" stroke-width="1.2"/>
+</svg>

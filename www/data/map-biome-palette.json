@@ -1,0 +1,21 @@
+{
+  "water": "#1998d9",
+  "forest": "#2f8f3f",
+  "mountain": "#6f6f73",
+  "beach": "#d9c26e",
+  "clay": "#a0522d",
+  "stone": "#757575",
+  "land": "#3d5a3d",
+  "void": "#0f1822",
+  "legendOrder": ["water", "forest", "mountain", "beach", "clay", "stone", "land", "void"],
+  "legendLabels": {
+    "water": "Вода",
+    "forest": "Лес",
+    "mountain": "Горы",
+    "beach": "Пляж",
+    "clay": "Глина",
+    "stone": "Камень (биом)",
+    "land": "Земля",
+    "void": "Пусто"
+  }
+}

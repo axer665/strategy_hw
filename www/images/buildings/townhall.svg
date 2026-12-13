@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 238" width="476" height="238">
+  <defs>
+    <linearGradient id="groundA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5f8f5f"/>
+      <stop offset="100%" stop-color="#4e7a4e"/>
+    </linearGradient>
+    <linearGradient id="stoneA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#aeb7c0"/>
+      <stop offset="100%" stop-color="#7f8a95"/>
+    </linearGradient>
+    <linearGradient id="roofA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8e3f33"/>
+      <stop offset="100%" stop-color="#6d2f25"/>
+    </linearGradient>
+    <linearGradient id="wallA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d4c3a4"/>
+      <stop offset="100%" stop-color="#ae9a7c"/>
+    </linearGradient>
+    <linearGradient id="shedRoof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7d5a33"/>
+      <stop offset="100%" stop-color="#5c4226"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full 7x12 footprint proxy: clean isometric diamond -->
+  <polygon points="238,4 470,119 238,234 6,119" fill="url(#groundA)"/>
+  <polygon points="238,20 446,119 238,218 30,119" fill="#6e9a6e" opacity="0.35"/>
+
+  <!-- Courtyard paving -->
+  <polygon points="238,44 396,119 238,194 80,119" fill="url(#stoneA)" opacity="0.7"/>
+  <polygon points="238,58 368,119 238,180 108,119" fill="#8d9aa6" opacity="0.75"/>
+
+  <!-- Main town hall base (occupies center ~65% of footprint) -->
+  <polygon points="238,62 330,106 238,152 146,106" fill="#c7b391"/>
+  <polygon points="146,106 238,152 238,185 146,139" fill="#9f8c6f"/>
+  <polygon points="330,106 238,152 238,185 330,139" fill="#8f7c61"/>
+
+  <!-- Roof -->
+  <polygon points="238,36 344,88 238,140 132,88" fill="url(#roofA)"/>
+  <polygon points="132,88 238,140 238,152 132,100" fill="#5a261f"/>
+  <polygon points="344,88 238,140 238,152 344,100" fill="#4d211b"/>
+
+  <!-- Tower -->
+  <polygon points="238,18 270,34 238,50 206,34" fill="#cdb89a"/>
+  <polygon points="206,34 238,50 238,92 206,76" fill="#a59174"/>
+  <polygon points="270,34 238,50 238,92 270,76" fill="#918066"/>
+  <polygon points="238,2 276,20 238,38 200,20" fill="#78403a"/>
+
+  <!-- Small annex left -->
+  <polygon points="164,96 206,116 164,136 122,116" fill="#bda989"/>
+  <polygon points="122,116 164,136 164,151 122,131" fill="#957f63"/>
+  <polygon points="206,116 164,136 164,151 206,131" fill="#887458"/>
+  <polygon points="164,83 212,106 164,129 116,106" fill="#6f342c"/>
+
+  <!-- Small annex right -->
+  <polygon points="312,96 354,116 312,136 270,116" fill="#bba789"/>
+  <polygon points="270,116 312,136 312,151 270,131" fill="#917e62"/>
+  <polygon points="354,116 312,136 312,151 354,131" fill="#847356"/>
+  <polygon points="312,83 360,106 312,129 264,106" fill="#6a312a"/>
+
+  <!-- Courtyard fence segments -->
+  <polygon points="88,119 104,127 88,135 72,127" fill="#7a5b3a"/>
+  <polygon points="388,119 404,127 388,135 372,127" fill="#7a5b3a"/>
+  <polygon points="238,188 254,196 238,204 222,196" fill="#7a5b3a"/>
+  <polygon points="238,34 254,42 238,50 222,42" fill="#7a5b3a"/>
+
+  <!-- Gate and path -->
+  <polygon points="238,160 280,180 238,200 196,180" fill="#a79882"/>
+  <polygon points="238,174 264,186 238,198 212,186" fill="#8f806d"/>
+
+  <!-- Outbuildings/sheds -->
+  <polygon points="118,136 146,150 118,164 90,150" fill="#9d896b"/>
+  <polygon points="118,126 150,142 118,158 86,142" fill="url(#shedRoof)"/>
+  <polygon points="358,136 386,150 358,164 330,150" fill="#9d896b"/>
+  <polygon points="358,126 390,142 358,158 326,142" fill="url(#shedRoof)"/>
+
+  <!-- Props: crates and barrels -->
+  <polygon points="184,158 194,163 184,168 174,163" fill="#8b633f"/>
+  <polygon points="292,158 302,163 292,168 282,163" fill="#8b633f"/>
+  <ellipse cx="168" cy="146" rx="5" ry="3" fill="#5a3d24"/>
+  <ellipse cx="308" cy="146" rx="5" ry="3" fill="#5a3d24"/>
+
+  <!-- Subtle edge line for readability -->
+  <polygon points="238,4 470,119 238,234 6,119" fill="none" stroke="#2f4a2f" stroke-width="2" opacity="0.65"/>
+</svg>

@@ -1,0 +1,166 @@
+{
+    "saved_at": "2026-03-26T21:16:08+03:00",
+    "source": "terrain-editor",
+    "mapEdits": {
+        "width": 501,
+        "height": 501,
+        "tileChanges": [],
+        "biomeChanges": [
+            {
+                "col": 197,
+                "row": 54,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 54,
+                "biome": "mountain"
+            },
+            {
+                "col": 195,
+                "row": 55,
+                "biome": "mountain"
+            },
+            {
+                "col": 197,
+                "row": 55,
+                "biome": "mountain"
+            },
+            {
+                "col": 195,
+                "row": 57,
+                "biome": "mountain"
+            },
+            {
+                "col": 194,
+                "row": 58,
+                "biome": "mountain"
+            },
+            {
+                "col": 195,
+                "row": 56,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 55,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 56,
+                "biome": "mountain"
+            },
+            {
+                "col": 194,
+                "row": 56,
+                "biome": "mountain"
+            },
+            {
+                "col": 194,
+                "row": 57,
+                "biome": "mountain"
+            },
+            {
+                "col": 197,
+                "row": 56,
+                "biome": "mountain"
+            },
+            {
+                "col": 195,
+                "row": 58,
+                "biome": "mountain"
+            },
+            {
+                "col": 195,
+                "row": 59,
+                "biome": "mountain"
+            },
+            {
+                "col": 197,
+                "row": 58,
+                "biome": "mountain"
+            },
+            {
+                "col": 197,
+                "row": 57,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 57,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 58,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 59,
+                "biome": "mountain"
+            },
+            {
+                "col": 197,
+                "row": 60,
+                "biome": "mountain"
+            },
+            {
+                "col": 198,
+                "row": 62,
+                "biome": "mountain"
+            },
+            {
+                "col": 201,
+                "row": 64,
+                "biome": "mountain"
+            },
+            {
+                "col": 202,
+                "row": 67,
+                "biome": "mountain"
+            },
+            {
+                "col": 202,
+                "row": 68,
+                "biome": "mountain"
+            },
+            {
+                "col": 199,
+                "row": 66,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 62,
+                "biome": "mountain"
+            },
+            {
+                "col": 195,
+                "row": 60,
+                "biome": "mountain"
+            },
+            {
+                "col": 196,
+                "row": 65,
+                "biome": "mountain"
+            },
+            {
+                "col": 197,
+                "row": 69,
+                "biome": "mountain"
+            },
+            {
+                "col": 199,
+                "row": 74,
+                "biome": "mountain"
+            },
+            {
+                "col": 201,
+                "row": 77,
+                "biome": "mountain"
+            }
+        ]
+    }
+}

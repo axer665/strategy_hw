@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+  <defs>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34b55a"/>
+      <stop offset="100%" stop-color="#1f7f3d"/>
+    </linearGradient>
+  </defs>
+  <polygon points="64,8 114,32 64,56 14,32" fill="#2f6c3b" opacity="0.4"/>
+  <rect x="60" y="32" width="8" height="12" rx="1.5" fill="#6d4527"/>
+  <circle cx="64" cy="27" r="13" fill="url(#leaf)"/>
+</svg>

@@ -1,0 +1,17 @@
+{
+    "name": "economic/www-api",
+    "description": "API service microframework",
+    "type": "project",
+    "require": {},
+    "require-dev": {
+        "squizlabs/php_codesniffer": "^3.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "scripts": {
+        "lint": "phpcs --standard=PSR12 src config index.php"
+    }
+}

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Авторизация | Economic</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #121212;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .auth-card {
+            width: 420px;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 22px;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .tabs button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #2a2a2a;
+            color: #fff;
+        }
+        .tabs button.active {
+            background: #4caf50;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: #111;
+            color: #fff;
+        }
+        .submit-btn {
+            margin-top: 14px;
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #4caf50;
+            color: #fff;
+            font-weight: bold;
+        }
+        .secondary-btn {
+            margin-top: 8px;
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #607d8b;
+            color: #fff;
+        }
+        .message {
+            margin-top: 12px;
+            font-size: 13px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+        .ok {
+            color: #81c784;
+        }
+        .err {
+            color: #ef5350;
+        }
+        .token-box {
+            margin-top: 14px;
+            background: #101010;
+            border: 1px solid #2d2d2d;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+            word-break: break-word;
+        }
+        a {
+            color: #90caf9;
+        }
+    </style>
+</head>
+<body>
+<div class="auth-card">
+    <h1>Авторизация API</h1>
+    <div class="tabs">
+        <button id="tab-login" class="active" type="button">Вход</button>
+        <button id="tab-register" type="button">Регистрация</button>
+    </div>
+
+    <form id="auth-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" required placeholder="user@example.com">
+
+        <label for="password">Пароль</label>
+        <input id="password" type="password" required minlength="8" placeholder="Минимум 8 символов">
+
+        <button class="submit-btn" id="submit-btn" type="submit">Войти</button>
+    </form>
+
+    <button class="secondary-btn" id="me-btn" type="button">Проверить /auth/me</button>
+    <button class="secondary-btn" id="refresh-btn" type="button">Обновить токен</button>
+    <button class="secondary-btn" id="logout-btn" type="button">Logout</button>
+
+    <div id="message" class="message"></div>
+    <div class="token-box">
+        <div><strong>Access token:</strong> <span id="access-token">-</span></div>
+        <div style="margin-top: 8px;"><strong>Refresh token:</strong> <span id="refresh-token">-</span></div>
+    </div>
+    <p style="margin-top: 12px; font-size: 13px;">
+        Вернуться в игру: <a href="/?page=game">index.php?page=game</a>
+    </p>
+</div>
+
+<script>
+(() => {
+    const API_BASE = '/api';
+    const form = document.getElementById('auth-form');
+    const messageEl = document.getElementById('message');
+    const submitBtn = document.getElementById('submit-btn');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const accessTokenEl = document.getElementById('access-token');
+    const refreshTokenEl = document.getElementById('refresh-token');
+    const meBtn = document.getElementById('me-btn');
+    const refreshBtn = document.getElementById('refresh-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    let mode = 'login';
+
+    function setMode(nextMode) {
+        mode = nextMode;
+        const isLogin = nextMode === 'login';
+        tabLogin.classList.toggle('active', isLogin);
+        tabRegister.classList.toggle('active', !isLogin);
+        submitBtn.textContent = isLogin ? 'Войти' : 'Зарегистрироваться';
+    }
+
+    function setMessage(text, isError = false) {
+        messageEl.textContent = text;
+        messageEl.className = isError ? 'message err' : 'message ok';
+    }
+
+    function saveTokens(payload) {
+        const data = payload.data || {};
+        if (data.access_token) {
+            localStorage.setItem('access_token', data.access_token);
+        }
+        if (data.refresh_token) {
+            localStorage.setItem('refresh_token', data.refresh_token);
+        }
+        renderTokens();
+    }
+
+    function clearTokens() {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        renderTokens();
+    }
+
+    function renderTokens() {
+        accessTokenEl.textContent = localStorage.getItem('access_token') || '-';
+        refreshTokenEl.textContent = localStorage.getItem('refresh_token') || '-';
+    }
+
+    async function callApi(path, method = 'GET', body = null, withAuth = false) {
+        const headers = {'Content-Type': 'application/json'};
+        if (withAuth) {
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                headers.Authorization = 'Bearer ' + token;
+            }
+        }
+
+        const response = await fetch(API_BASE + path, {
+            method,
+            headers,
+            body: body ? JSON.stringify(body) : null
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(payload.error || ('HTTP ' + response.status));
+        }
+
+        return payload;
+    }
+
+    tabLogin.addEventListener('click', () => setMode('login'));
+    tabRegister.addEventListener('click', () => setMode('register'));
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        try {
+            const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
+            const payload = await callApi(endpoint, 'POST', {email, password});
+            saveTokens(payload);
+            setMessage(payload.message || 'OK');
+            window.location.href = '/?page=game';
+        } catch (error) {
+            setMessage(error.message, true);
+        }
+    });
+
+    meBtn.addEventListener('click', async () => {
+        try {
+            const payload = await callApi('/auth/me', 'GET', null, true);
+            setMessage(JSON.stringify(payload.data, null, 2));
+        } catch (error) {
+            setMessage(error.message, true);
+        }
+    });
+
+    refreshBtn.addEventListener('click', async () => {
+        try {
+            const refreshToken = localStorage.getItem('refresh_token');
+            if (!refreshToken) {
+                throw new Error('Нет refresh_token');
+            }
+            const payload = await callApi('/auth/refresh', 'POST', {refresh_token: refreshToken});
+            saveTokens(payload);
+            setMessage(payload.message || 'Token refreshed');
+        } catch (error) {
+            setMessage(error.message, true);
+        }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+        try {
+            await callApi('/auth/logout', 'POST', {}, true);
+            clearTokens();
+            setMessage('Logged out');
+        } catch (error) {
+            setMessage(error.message, true);
+        }
+    });
+
+    renderTokens();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">
+  <defs>
+    <linearGradient id="stonePit" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#90a4ae"/>
+      <stop offset="100%" stop-color="#455a64"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 0 L120 30 L60 60 L0 30 Z" fill="#607d8b" stroke="#37474f" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M60 11 L104 30 L60 49 L16 30 Z" fill="url(#stonePit)" stroke="#263238" stroke-width="1.1" stroke-linejoin="round"/>
+  <ellipse cx="60" cy="30" rx="38" ry="11" fill="#37474f" opacity="0.45"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+  <defs>
+    <linearGradient id="sandG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e8d5a8"/>
+      <stop offset="45%" stop-color="#d4b76a"/>
+      <stop offset="100%" stop-color="#b8994a"/>
+    </linearGradient>
+  </defs>
+  <!-- Ромб клетки 1×1 (как forest-tile), чтобы совпадать с изометрической сеткой -->
+  <polygon points="64,8 114,32 64,56 14,32" fill="#7a5c32"/>
+  <ellipse cx="64" cy="34" rx="38" ry="16" fill="url(#sandG)"/>
+  <ellipse cx="48" cy="30" rx="12" ry="6" fill="#f0e0b8" opacity="0.5"/>
+  <ellipse cx="78" cy="32" rx="10" ry="5" fill="#f5ebd0" opacity="0.4"/>
+</svg>

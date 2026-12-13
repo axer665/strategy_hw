@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/admin/">
+  <title>Economic — Operational</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    main {
+      padding: 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(63, 185, 80, 0.2); color: var(--ok); }
+    .badge.bad { background: rgba(248, 81, 73, 0.2); color: var(--bad); }
+    .badge.warn { background: rgba(210, 153, 34, 0.2); color: var(--warn); }
+    dl { margin: 0; }
+    dt { color: var(--muted); font-size: 0.8rem; margin-top: 0.5rem; }
+    dt:first-child { margin-top: 0; }
+    dd { margin: 0.2rem 0 0; font-family: ui-monospace, monospace; font-size: 0.9rem; word-break: break-all; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-left: auto;
+    }
+    input[type="password"], input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      width: 200px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+    .err {
+      color: var(--bad);
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+    .links a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .links a:hover { text-decoration: underline; }
+    #lastUpdated { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Operational</h1>
+      <div class="sub">Go worker, RabbitMQ, offline_states</div>
+    </div>
+    <div class="toolbar">
+      <label class="sub" for="token">X-Admin-Token</label>
+      <input type="password" id="token" placeholder="если задан в compose" autocomplete="off">
+      <button type="button" id="refresh">Обновить</button>
+      <button type="button" class="secondary" id="toggleAuto">Авто 30 с</button>
+      <span id="lastUpdated"></span>
+    </div>
+  </header>
+  <main>
+    <div id="globalErr" class="err" style="display:none"></div>
+    <div class="grid">
+      <section class="card" id="card-health">
+        <h2>Go worker (offline-sim)</h2>
+        <div id="healthBody">—</div>
+      </section>
+      <section class="card" id="card-queues">
+        <h2>Очереди RabbitMQ</h2>
+        <div id="queuesBody">—</div>
+      </section>
+      <section class="card" id="card-db">
+        <h2>offline_states (БД)</h2>
+        <div id="dbBody">—</div>
+      </section>
+      <section class="card links">
+        <h2>Ссылки</h2>
+        <p><a id="linkRabbit" href="#" target="_blank" rel="noopener">RabbitMQ Management UI</a></p>
+        <p class="sub">Основной сайт: <a href="/">/</a> · API: <a href="/api/health">/api/health</a></p>
+      </section>
+    </div>
+  </main>
+  <script>
+(function () {
+  const tokenInput = document.getElementById('token');
+  const btnRefresh = document.getElementById('refresh');
+  const btnAuto = document.getElementById('toggleAuto');
+  const globalErr = document.getElementById('globalErr');
+  const lastUpdated = document.getElementById('lastUpdated');
+
+  const stored = localStorage.getItem('economic_admin_token');
+  if (stored) tokenInput.value = stored;
+
+  function headers() {
+    const h = { Accept: 'application/json' };
+    const t = tokenInput.value.trim();
+    if (t) h['X-Admin-Token'] = t;
+    return h;
+  }
+
+  function renderHealth(data) {
+    const el = document.getElementById('healthBody');
+    const wh = data.worker_health;
+    if (!wh || wh.error) {
+      el.innerHTML = '<span class="badge bad">недоступен</span><p class="err">' +
+        (wh && wh.error ? escapeHtml(wh.error) : 'нет данных') + '</p>';
+      return;
+    }
+    const d = wh.data || {};
+    const ok = d.ok === true;
+    const cls = ok ? 'ok' : (wh.httpStatus === 503 ? 'warn' : 'bad');
+    const label = ok ? 'OK' : (wh.httpStatus === 503 ? 'простой' : 'FAIL');
+    el.innerHTML =
+      '<span class="badge ' + cls + '">' + label + '</span>' +
+      '<dl>' +
+      (wh.httpStatus ? '<dt>HTTP</dt><dd>' + wh.httpStatus + '</dd>' : '') +
+      '<dt>lag_seconds</dt><dd>' + escapeHtml(String(d.lag_seconds ?? '—')) + '</dd>' +
+      '</dl>';
+  }
+
+  function renderQueues(data) {
+    const el = document.getElementById('queuesBody');
+    const q = data.queues || {};
+    function row(label, qd) {
+      if (!q[qd]) return '';
+      const x = q[qd];
+      const err = x.error ? '<p class="err">' + escapeHtml(x.error) + '</p>' : '';
+      return '<dt>' + escapeHtml(label) + '</dt><dd>messages: ' +
+        escapeHtml(String(x.messages ?? '—')) +
+        ' · ready: ' + escapeHtml(String(x.messages_ready ?? '—')) +
+        ' · unacked: ' + escapeHtml(String(x.messages_unacknowledged ?? '—')) +
+        '</dd>' + err;
+    }
+    el.innerHTML = '<dl>' +
+      row('main', 'main') +
+      row('retry', 'retry') +
+      row('DLQ', 'dlq') +
+      '</dl>';
+  }
+
+  function renderDb(data) {
+    const el = document.getElementById('dbBody');
+    const os = data.offline_states;
+    if (!os || os.error) {
+      el.innerHTML = '<p class="err">' + escapeHtml(os && os.error ? os.error : 'нет данных') + '</p>';
+      return;
+    }
+    const bc = os.byCheck || {};
+    const legend = {
+      '0': 'обновлено пользователем',
+      '1': 'в очереди',
+      '2': 'обновлено сервером',
+      '-1': 'прочее',
+    };
+    let html = '<p>всего записей: <strong>' + os.total + '</strong></p><dl>';
+    for (const k of Object.keys(bc).sort()) {
+      html += '<dt>check=' + escapeHtml(k) + ' — ' + escapeHtml(legend[k] || '') + '</dt><dd>' +
+        bc[k] + '</dd>';
+    }
+    html += '</dl>';
+    el.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function load() {
+    globalErr.style.display = 'none';
+    globalErr.textContent = '';
+    try {
+      const res = await fetch('api/ops/summary', { headers: headers() });
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (_) {}
+      if (!res.ok) {
+        throw new Error((data && data.error) || text || res.statusText);
+      }
+      if (data.auth_required) {
+        tokenInput.placeholder = 'обязателен';
+      }
+      renderHealth(data);
+      renderQueues(data);
+      renderDb(data);
+      if (data.links && data.links.rabbitmq_ui) {
+        const a = document.getElementById('linkRabbit');
+        a.href = data.links.rabbitmq_ui;
+      }
+      lastUpdated.textContent = 'обновлено: ' + new Date(data.time).toLocaleString();
+    } catch (e) {
+      globalErr.style.display = 'block';
+      globalErr.textContent = e.message || String(e);
+    }
+  }
+
+  btnRefresh.addEventListener('click', load);
+  tokenInput.addEventListener('change', function () {
+    localStorage.setItem('economic_admin_token', tokenInput.value.trim());
+  });
+
+  let timer = null;
+  btnAuto.addEventListener('click', function () {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      btnAuto.textContent = 'Авто 30 с';
+      return;
+    }
+    load();
+    timer = setInterval(load, 30000);
+    btnAuto.textContent = 'Стоп авто';
+  });
+
+  load();
+})();
+  </script>
+</body>
+</html>
